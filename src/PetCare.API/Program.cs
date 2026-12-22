@@ -1,7 +1,10 @@
+using PetCare.API.Data.Seeders;
 using PetCare.API.Extensions;
 using PetCare.API.Middlewares;
 
-var builder = WebApplication.CreateBuilder(args);
+const string seedCommand = "--seed-development";
+var seedDevelopment = args.Contains(seedCommand, StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(args.Where(argument => argument != seedCommand).ToArray());
 
 // Đăng ký các dịch vụ nền tảng.
 builder.Services.AddControllers()
@@ -10,8 +13,22 @@ builder.Services.AddOpenApi();
 
 // Đăng ký Infrastructure và Database.
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddIdentityFoundation(builder.Configuration);
 
 var app = builder.Build();
+
+if (seedDevelopment)
+{
+    await using (var scope = app.Services.CreateAsyncScope())
+    {
+        var seeder = scope.ServiceProvider.GetRequiredService<DevelopmentUserSeeder>();
+        var createdCount = await seeder.SeedAsync(app.Lifetime.ApplicationStopping);
+        app.Logger.LogInformation("Development user seeding created {CreatedCount} accounts.", createdCount);
+    }
+
+    await app.DisposeAsync();
+    return;
+}
 
 // Xử lý ngoại lệ và HTTP error tập trung.
 app.UseMiddleware<GlobalExceptionMiddleware>();
@@ -35,6 +52,7 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

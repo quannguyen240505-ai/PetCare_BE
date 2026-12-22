@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -11,6 +12,9 @@ public class PetCareApiFactory : WebApplicationFactory<Program>
     internal const string TestEnvironment = "Testing";
     internal const string TestConnectionString =
         "Server=127.0.0.1,1;Database=PetCareFoundationTests;Integrated Security=True;Connect Timeout=1;";
+    internal const string TestJwtIssuer = "PetCare.Tests";
+    internal const string TestJwtAudience = "PetCare.Tests.Client";
+    internal string TestJwtSecret { get; } = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
     public PetCareApiFactory()
     {
@@ -28,6 +32,10 @@ public class PetCareApiFactory : WebApplicationFactory<Program>
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:DefaultConnection"] = TestConnectionString,
+                ["JwtSettings:Issuer"] = TestJwtIssuer,
+                ["JwtSettings:Audience"] = TestJwtAudience,
+                ["JwtSettings:SecretKey"] = TestJwtSecret,
+                ["JwtSettings:AccessTokenExpirationMinutes"] = "90",
                 ["HTTPS_PORT"] = "443"
             });
         });

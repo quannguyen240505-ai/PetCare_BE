@@ -97,9 +97,11 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
             .HasSentinel(UserStatus.Active)
             .IsRequired();
 
+        // Bảo vệ thao tác đổi mật khẩu trước các cập nhật tài khoản đồng thời.
         builder.Property(user => user.TokenVersion)
             .HasColumnType("int")
             .HasDefaultValue(0)
+            .IsConcurrencyToken()
             .IsRequired();
 
         builder.Property(user => user.MustChangePassword)
