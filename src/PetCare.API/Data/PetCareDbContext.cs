@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using PetCare.API.Entities;
 
 namespace PetCare.API.Data;
 
@@ -7,6 +8,12 @@ namespace PetCare.API.Data;
 /// </summary>
 public sealed class PetCareDbContext : DbContext
 {
+    public DbSet<User> Users => Set<User>();
+
+    public DbSet<AccountToken> AccountTokens => Set<AccountToken>();
+
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
     public PetCareDbContext(
         DbContextOptions<PetCareDbContext> options)
         : base(options)
