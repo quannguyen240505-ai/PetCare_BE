@@ -18,6 +18,8 @@ public sealed class AccountToken
     // Thời điểm hết hạn UTC do bên phát hành token cung cấp.
     public required DateTime ExpiresAt { get; set; }
 
+    public int FailedAttempts { get; set; }
+
     public DateTime? UsedAt { get; set; }
 
     public DateTime? RevokedAt { get; set; }

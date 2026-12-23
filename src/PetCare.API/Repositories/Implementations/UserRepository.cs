@@ -13,8 +13,11 @@ public sealed class UserRepository(PetCareDbContext dbContext) : IUserRepository
     public Task<User?> GetByUsernameAsync(string username, CancellationToken cancellationToken, bool trackChanges = false) =>
         QueryUsers(trackChanges).SingleOrDefaultAsync(user => user.Username == username, cancellationToken);
 
-    public Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken) =>
-        dbContext.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Email == email, cancellationToken);
+    public Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken, bool trackChanges = false) =>
+        QueryUsers(trackChanges).SingleOrDefaultAsync(user => user.Email == email, cancellationToken);
+
+    public Task<User?> GetByGoogleSubjectAsync(string subject, CancellationToken cancellationToken) =>
+        dbContext.Users.SingleOrDefaultAsync(user => user.GoogleSubject == subject, cancellationToken);
 
     public async Task AddAsync(User user, CancellationToken cancellationToken)
     {

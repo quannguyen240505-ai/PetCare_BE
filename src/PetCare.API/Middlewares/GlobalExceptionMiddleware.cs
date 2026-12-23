@@ -61,6 +61,13 @@ public sealed class GlobalExceptionMiddleware
                 errorCode,
                 context.TraceIdentifier);
         }
+        else if (exception is AccountEmailException emailException)
+        {
+            statusCode = StatusCodes.Status503ServiceUnavailable;
+            message = emailException.Message;
+            errorCode = emailException.ErrorCode;
+            _logger.LogWarning("Account email error {ErrorCode}. TraceId: {TraceId}", errorCode, context.TraceIdentifier);
+        }
         else
         {
             statusCode = StatusCodes.Status500InternalServerError;

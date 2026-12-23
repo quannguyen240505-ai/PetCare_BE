@@ -14,7 +14,9 @@ namespace PetCare.API.Services.Implementations;
 public sealed class AuthService(
     IUserRepository userRepository,
     IPasswordHasher<User> passwordHasher,
-    JwtTokenService jwtTokenService) : IAuthService
+    JwtTokenService jwtTokenService,
+    IGoogleIdentityVerifier google,
+    IAccountRepository accounts) : IAuthService
 {
     public async Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
     {
@@ -30,16 +32,74 @@ public sealed class AuthService(
         }
 
         var user = await userRepository.GetByUsernameAsync(username, cancellationToken, trackChanges: true);
+        return await CompleteLoginAsync(user, request.Password, cancellationToken);
+    }
+
+    public async Task<LoginResponse> LoginWithEmailAsync(EmailLoginRequest request, CancellationToken cancellationToken)
+    {
+        var user = await userRepository.GetByEmailAsync(
+            request.Email.Trim().ToLowerInvariant(), cancellationToken, trackChanges: true);
+        return await CompleteLoginAsync(user, request.Password, cancellationToken);
+    }
+
+    public async Task<LoginResponse> LoginWithGoogleAsync(GoogleLoginRequest request, CancellationToken cancellationToken)
+    {
+        var identity = await google.VerifyAsync(request.IdToken, cancellationToken);
+        var email = identity.Email.ToLowerInvariant();
+        var user = await userRepository.GetByGoogleSubjectAsync(identity.Subject, cancellationToken);
+        if (user is not null)
+        {
+            if (user.Role != UserRole.Customer || !string.Equals(user.GoogleSubject, identity.Subject, StringComparison.Ordinal) ||
+                !string.Equals(email, user.Email, StringComparison.OrdinalIgnoreCase))
+                throw GoogleLinkConflict();
+            return await IssueSessionAsync(user, null, cancellationToken);
+        }
+
+        if (await userRepository.GetByEmailAsync(email, cancellationToken) is not null)
+            throw GoogleLinkConflict();
+
+        var now = DateTime.UtcNow;
+        var name = string.IsNullOrWhiteSpace(identity.Name) ? "Khách hàng PetCare" : identity.Name.Trim();
+        user = new User
+        {
+            Id = Guid.NewGuid(),
+            Username = $"g_{Guid.NewGuid():N}",
+            Email = email,
+            FullName = name.Length > 100 ? name[..100] : name,
+            PhoneNumber = string.Empty,
+            GoogleSubject = identity.Subject,
+            EmailVerifiedAt = now,
+            Role = UserRole.Customer,
+            CreatedAt = now,
+            UpdatedAt = now,
+            LastLoginAt = now
+        };
+        await userRepository.AddAsync(user, cancellationToken);
+        await accounts.SaveAsync(null, cancellationToken);
+        return CreateLoginResponse(user);
+    }
+
+    private static AppException GoogleLinkConflict() => new(
+        "Use the account's original sign-in method.", "GOOGLE_ACCOUNT_CONFLICT", StatusCodes.Status409Conflict);
+
+    private async Task<LoginResponse> CompleteLoginAsync(User? user, string password, CancellationToken cancellationToken)
+    {
         var verification = user is null
             ? PasswordVerificationResult.Failed
-            : VerifyPassword(user, request.Password);
+            : VerifyPassword(user, password);
 
         if (user is null || verification == PasswordVerificationResult.Failed)
         {
             throw InvalidCredentials();
         }
 
-        // Kiểm tra trạng thái sau khi xác minh mật khẩu của tài khoản.
+        return await IssueSessionAsync(user,
+            verification == PasswordVerificationResult.SuccessRehashNeeded ? password : null,
+            cancellationToken);
+    }
+
+    private async Task<LoginResponse> IssueSessionAsync(User user, string? passwordToRehash, CancellationToken cancellationToken)
+    {
         if (user.Status != UserStatus.Active)
         {
             throw new AppException("Account is locked.", "ACCOUNT_LOCKED", StatusCodes.Status403Forbidden);
@@ -56,9 +116,9 @@ public sealed class AuthService(
         }
 
         var now = DateTime.UtcNow;
-        if (verification == PasswordVerificationResult.SuccessRehashNeeded)
+        if (passwordToRehash is not null)
         {
-            user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
+            user.PasswordHash = passwordHasher.HashPassword(user, passwordToRehash);
             user.UpdatedAt = now;
         }
 
@@ -73,13 +133,15 @@ public sealed class AuthService(
             throw new AppException("The account has changed. Please try again.", "ACCOUNT_CHANGED", StatusCodes.Status409Conflict);
         }
 
-        return new LoginResponse
+        return CreateLoginResponse(user);
+    }
+
+    private LoginResponse CreateLoginResponse(User user) => new()
         {
             AccessToken = jwtTokenService.CreateAccessToken(user),
             ExpiresIn = jwtTokenService.ExpiresIn,
             User = new LoginUserResponse(user.Id, user.Username, user.FullName, user.Role.ToString(), user.MustChangePassword)
         };
-    }
 
     public async Task<CurrentUserResponse> GetCurrentUserAsync(
         Guid userId,
@@ -88,18 +150,7 @@ public sealed class AuthService(
     {
         var user = await GetAuthenticatedUserAsync(userId, tokenVersion, cancellationToken);
 
-        return new CurrentUserResponse(
-            user.Id,
-            user.Username,
-            user.FullName,
-            user.Email,
-            user.PhoneNumber,
-            user.Address,
-            user.AvatarUrl,
-            user.Role.ToString(),
-            user.Status.ToString(),
-            user.MustChangePassword,
-            user.EmailVerifiedAt);
+        return CurrentUserResponse.FromUser(user);
     }
 
     public async Task ChangePasswordAsync(

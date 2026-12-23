@@ -26,11 +26,14 @@ internal sealed class TestUserRepository(params User[] users) : IUserRepository
         return Task.FromResult(Users.SingleOrDefault(user => string.Equals(user.Username, username, StringComparison.OrdinalIgnoreCase)));
     }
 
-    public Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken)
+    public Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken, bool trackChanges = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(Users.SingleOrDefault(user => string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase)));
     }
+
+    public Task<User?> GetByGoogleSubjectAsync(string subject, CancellationToken cancellationToken) =>
+        Task.FromResult(Users.SingleOrDefault(user => user.GoogleSubject == subject));
 
     public Task AddAsync(User user, CancellationToken cancellationToken)
     {

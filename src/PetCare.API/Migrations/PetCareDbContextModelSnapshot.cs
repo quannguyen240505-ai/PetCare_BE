@@ -34,6 +34,11 @@ namespace PetCare.API.Migrations
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("FailedAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<DateTime?>("RevokedAt")
                         .HasColumnType("datetime2");
 
@@ -76,6 +81,8 @@ namespace PetCare.API.Migrations
                     b.ToTable("AccountTokens", null, t =>
                         {
                             t.HasCheckConstraint("CK_AccountTokens_ExpiresAt", "[ExpiresAt] > [CreatedAt]");
+
+                            t.HasCheckConstraint("CK_AccountTokens_FailedAttempts", "[FailedAttempts] BETWEEN 0 AND 5");
 
                             t.HasCheckConstraint("CK_AccountTokens_TokenType", "[TokenType] COLLATE Latin1_General_100_BIN2 IN ('EmailVerification', 'PasswordReset', 'EmailChange') AND DATALENGTH([TokenType]) = DATALENGTH(RTRIM([TokenType]))");
                         });

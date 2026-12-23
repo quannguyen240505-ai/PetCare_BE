@@ -113,6 +113,7 @@ public sealed class IdentityModelConfigurationTests
     [InlineData(typeof(AccountToken), nameof(AccountToken.TokenType), "varchar(30)", 30, false)]
     [InlineData(typeof(AccountToken), nameof(AccountToken.TargetEmail), "nvarchar(256)", 256, true)]
     [InlineData(typeof(AccountToken), nameof(AccountToken.ExpiresAt), "datetime2", null, false)]
+    [InlineData(typeof(AccountToken), nameof(AccountToken.FailedAttempts), "int", null, false)]
     [InlineData(typeof(AccountToken), nameof(AccountToken.UsedAt), "datetime2", null, true)]
     [InlineData(typeof(AccountToken), nameof(AccountToken.RevokedAt), "datetime2", null, true)]
     [InlineData(typeof(AccountToken), nameof(AccountToken.CreatedAt), "datetime2", null, false)]
@@ -264,6 +265,7 @@ public sealed class IdentityModelConfigurationTests
         "[TokenType] COLLATE Latin1_General_100_BIN2 IN ('EmailVerification', 'PasswordReset', 'EmailChange') " +
         "AND DATALENGTH([TokenType]) = DATALENGTH(RTRIM([TokenType]))")]
     [InlineData(typeof(AccountToken), "CK_AccountTokens_ExpiresAt", "[ExpiresAt] > [CreatedAt]")]
+    [InlineData(typeof(AccountToken), "CK_AccountTokens_FailedAttempts", "[FailedAttempts] BETWEEN 0 AND 5")]
     public void IdentityCheckConstraints_MatchExpectedSql(
         Type clrType,
         string constraintName,
@@ -316,8 +318,14 @@ public sealed class IdentityModelConfigurationTests
 
         var accountToken = GetEntityType(context, typeof(AccountToken));
         var auditLog = GetEntityType(context, typeof(AuditLog));
+        var failedAttempts = GetProperty(accountToken, nameof(AccountToken.FailedAttempts));
+        Assert.Equal(0, failedAttempts.GetDefaultValue());
+        Assert.Equal(0, failedAttempts.Sentinel);
+        Assert.Equal(ValueGenerated.OnAdd, failedAttempts.ValueGenerated);
+        Assert.Equal(0, GetColumn(accountToken, nameof(AccountToken.FailedAttempts)).DefaultValue);
         Assert.DoesNotContain(accountToken.GetProperties().Concat(auditLog.GetProperties()),
-            property => property.TryGetDefaultValue(out _) || property.GetDefaultValueSql() is not null);
+            property => property != failedAttempts &&
+                (property.TryGetDefaultValue(out _) || property.GetDefaultValueSql() is not null));
         Assert.Equal(ValueGenerated.Never, GetProperty(accountToken, nameof(AccountToken.TokenType)).ValueGenerated);
     }
 

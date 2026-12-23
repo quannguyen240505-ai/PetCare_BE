@@ -16,6 +16,7 @@ public sealed class AccountTokenConfiguration : IEntityTypeConfiguration<Account
                 "AND DATALENGTH([TokenType]) = DATALENGTH(RTRIM([TokenType]))");
 
             table.HasCheckConstraint("CK_AccountTokens_ExpiresAt", "[ExpiresAt] > [CreatedAt]");
+            table.HasCheckConstraint("CK_AccountTokens_FailedAttempts", "[FailedAttempts] BETWEEN 0 AND 5");
         });
 
         builder.HasKey(token => token.Id);
@@ -50,6 +51,8 @@ public sealed class AccountTokenConfiguration : IEntityTypeConfiguration<Account
             .HasColumnType("datetime2")
             .HasConversion<UtcDateTimeConverter>()
             .IsRequired();
+
+        builder.Property(token => token.FailedAttempts).HasDefaultValue(0);
 
         builder.Property(token => token.UsedAt)
             .HasColumnType("datetime2")
