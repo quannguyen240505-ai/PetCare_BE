@@ -3,13 +3,24 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using PetCare.API.Entities;
 using PetCare.API.Repositories.Interfaces;
 using PetCare.API.Services.Implementations;
+using PetCare.API.Services.Interfaces;
 using PetCare.IntegrationTests.TestHost;
 
 namespace PetCare.IntegrationTests.Infrastructure;
 
-internal sealed class IdentityTestApiFactory(params User[] users) : PetCareApiFactory
+internal sealed class IdentityTestApiFactory : PetCareApiFactory
 {
-    public TestUserRepository Repository { get; } = new(users);
+    public IdentityTestApiFactory(params User[] users)
+    {
+        Repository = new TestUserRepository(users);
+        Accounts = new TestAccountRepository(Repository);
+    }
+
+    public TestUserRepository Repository { get; }
+    public TestAccountRepository Accounts { get; }
+    public TestAccountEmailSender Email { get; } = new();
+    public bool UseRealEmailSender { get; init; }
+    public IGoogleIdentityVerifier? GoogleVerifier { get; init; }
 
     public CapturedLogProvider Logs { get; } = new();
 
@@ -23,6 +34,18 @@ internal sealed class IdentityTestApiFactory(params User[] users) : PetCareApiFa
         {
             services.RemoveAll<IUserRepository>();
             services.AddSingleton<IUserRepository>(Repository);
+            services.RemoveAll<IAccountRepository>();
+            services.AddSingleton<IAccountRepository>(Accounts);
+            if (!UseRealEmailSender)
+            {
+                services.RemoveAll<IAccountEmailSender>();
+                services.AddSingleton<IAccountEmailSender>(Email);
+            }
+            if (GoogleVerifier is not null)
+            {
+                services.RemoveAll<IGoogleIdentityVerifier>();
+                services.AddSingleton(GoogleVerifier);
+            }
             services.AddSingleton<ILoggerProvider>(Logs);
 
             services.AddControllers()

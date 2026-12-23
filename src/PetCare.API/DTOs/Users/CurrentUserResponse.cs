@@ -1,3 +1,5 @@
+using PetCare.API.Entities;
+
 namespace PetCare.API.DTOs.Users;
 
 public sealed record CurrentUserResponse(
@@ -11,4 +13,10 @@ public sealed record CurrentUserResponse(
     string Role,
     string Status,
     bool MustChangePassword,
-    DateTime? EmailVerifiedAt);
+    DateTime? EmailVerifiedAt)
+{
+    public static CurrentUserResponse FromUser(User user) => new(
+        user.Id, user.Username, user.FullName, user.Email, user.PhoneNumber,
+        user.Address, user.AvatarUrl, user.Role.ToString(), user.Status.ToString(),
+        user.MustChangePassword, user.EmailVerifiedAt);
+}

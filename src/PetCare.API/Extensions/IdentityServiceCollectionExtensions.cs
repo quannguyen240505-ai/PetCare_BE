@@ -1,5 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Text;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -31,9 +32,38 @@ public static class IdentityServiceCollectionExtensions
                 "JwtSettings:AccessTokenExpirationMinutes must be a valid positive value.")
             .ValidateOnStart();
 
+        services.AddOptions<AccountOtpSettings>()
+            .Bind(configuration.GetSection("AccountOtp"))
+            .Validate(settings => settings.HasValidKey(configuration["JwtSettings:SecretKey"]),
+                "AccountOtp:HmacKey must be a Base64-encoded secret of at least 32 bytes distinct from the JWT key.")
+            .ValidateOnStart();
+
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IAccountRepository, AccountRepository>();
+        services.AddScoped<AccountService>();
+        services.AddSingleton<IAccountEmailSender, SmtpAccountEmailSender>();
+        services.AddScoped<IGoogleIdentityVerifier, GoogleIdentityVerifier>();
+        services.AddSingleton<PasswordResetQueue>();
+        services.AddHostedService(provider => provider.GetRequiredService<PasswordResetQueue>());
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.OnRejected = (context, _) =>
+            {
+                if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                    context.HttpContext.Response.Headers.RetryAfter = Math.Ceiling(retryAfter.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                return ValueTask.CompletedTask;
+            };
+            options.AddPolicy("Authentication", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 12,
+                    Window = TimeSpan.FromMinutes(1)
+                }));
+        });
         services.AddSingleton<JwtTokenService>();
         services.AddScoped<AccountJwtBearerEvents>();
         services.AddScoped<DevelopmentUserSeeder>();

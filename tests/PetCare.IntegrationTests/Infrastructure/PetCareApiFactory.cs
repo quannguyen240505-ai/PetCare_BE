@@ -16,6 +16,8 @@ public class PetCareApiFactory : WebApplicationFactory<Program>
     internal const string TestJwtAudience = "PetCare.Tests.Client";
     internal string TestJwtSecret { get; } = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
+    internal string TestOtpSecret { get; } = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+
     public PetCareApiFactory()
     {
         ClientOptions.BaseAddress = new Uri("https://localhost");
@@ -36,7 +38,11 @@ public class PetCareApiFactory : WebApplicationFactory<Program>
                 ["JwtSettings:Audience"] = TestJwtAudience,
                 ["JwtSettings:SecretKey"] = TestJwtSecret,
                 ["JwtSettings:AccessTokenExpirationMinutes"] = "90",
-                ["HTTPS_PORT"] = "443"
+                ["HTTPS_PORT"] = "443",
+                ["AccountOtp:HmacKey"] = TestOtpSecret,
+                ["AccountEmail:TimeoutSeconds"] = "30",
+                ["AccountEmail:Host"] = "",
+                ["GoogleSignIn:ClientId"] = ""
             });
         });
 

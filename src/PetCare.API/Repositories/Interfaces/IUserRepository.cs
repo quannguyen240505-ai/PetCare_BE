@@ -8,8 +8,9 @@ public interface IUserRepository
 
     Task<User?> GetByUsernameAsync(string username, CancellationToken cancellationToken, bool trackChanges = false);
 
-    Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken);
+    Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken, bool trackChanges = false);
 
+    Task<User?> GetByGoogleSubjectAsync(string subject, CancellationToken cancellationToken);
     Task AddAsync(User user, CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
