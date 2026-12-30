@@ -38,7 +38,7 @@ public sealed record PetResponse(
     string? Color, string? IdentifyingMarks, string? MicrochipNumber, bool? IsNeutered,
     string? DietaryRequirements, string? Allergies, string? VaccinationNotes, string? DocumentUrl,
     string? HealthNotes, string? BehaviorNotes, string? Medications, string? ParasitePrevention,
-    string? VeterinaryContact, string? CareInstructions, DateTime CreatedAt, DateTime UpdatedAt)
+    string? VeterinaryContact, string? CareInstructions, DateTime CreatedAt, DateTime UpdatedAt, bool HasUploadedPhoto = false)
 {
     public static PetResponse FromEntity(Pet pet) => new(
         pet.Id, pet.OwnerUserId, pet.Name, pet.Species, pet.CustomSpecies, pet.Breed, pet.Sex,
@@ -46,5 +46,5 @@ public sealed record PetResponse(
         pet.Color, pet.IdentifyingMarks, pet.MicrochipNumber, pet.IsNeutered,
         pet.DietaryRequirements, pet.Allergies, pet.VaccinationNotes, pet.DocumentUrl,
         pet.HealthNotes, pet.BehaviorNotes, pet.Medications, pet.ParasitePrevention,
-        pet.VeterinaryContact, pet.CareInstructions, pet.CreatedAt, pet.UpdatedAt);
+        pet.VeterinaryContact, pet.CareInstructions, pet.CreatedAt, pet.UpdatedAt, pet.PhotoStorageId.HasValue);
 }
