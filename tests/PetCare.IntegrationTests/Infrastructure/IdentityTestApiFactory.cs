@@ -14,11 +14,13 @@ internal sealed class IdentityTestApiFactory : PetCareApiFactory
     {
         Repository = new TestUserRepository(users);
         Accounts = new TestAccountRepository(Repository);
+        PetRecords = new TestPetRecordRepository(Pets);
     }
 
     public TestUserRepository Repository { get; }
     public TestAccountRepository Accounts { get; }
     public TestPetRepository Pets { get; } = new();
+    public TestPetRecordRepository PetRecords { get; }
     public TestAccountEmailSender Email { get; } = new();
     public bool UseRealEmailSender { get; init; }
     public IGoogleIdentityVerifier? GoogleVerifier { get; init; }
@@ -39,6 +41,8 @@ internal sealed class IdentityTestApiFactory : PetCareApiFactory
             services.AddSingleton<IAccountRepository>(Accounts);
             services.RemoveAll<IPetRepository>();
             services.AddSingleton<IPetRepository>(Pets);
+            services.RemoveAll<IPetRecordRepository>();
+            services.AddSingleton<IPetRecordRepository>(PetRecords);
             if (!UseRealEmailSender)
             {
                 services.RemoveAll<IAccountEmailSender>();
