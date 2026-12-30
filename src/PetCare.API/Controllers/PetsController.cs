@@ -10,7 +10,7 @@ namespace PetCare.API.Controllers;
 [ApiController]
 [Authorize(Roles = nameof(UserRole.Customer))]
 [Route("api/pets")]
-public sealed class PetsController(PetService pets) : ControllerBase
+public sealed class PetsController(PetService pets, PetPhotoService photos) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> List(CancellationToken cancellationToken)
@@ -48,4 +48,49 @@ public sealed class PetsController(PetService pets) : ControllerBase
         await pets.DeleteAsync(owner, id, cancellationToken);
         return Ok(ApiResponse<object?>.Ok(null));
     }
+
+    [HttpPost("{id:guid}/photo")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 5 * 1024 * 1024)]
+    public async Task<IActionResult> UploadPhoto(
+        Guid id,
+        [FromForm] IFormFile file,
+        CancellationToken cancellationToken)
+    {
+        var (owner, _) = JwtClaims.GetRequiredSession(User);
+
+        var pet = await photos.UploadAsync(
+            owner, id, file, cancellationToken);
+
+        return Ok(ApiResponse<PetResponse>.Ok(pet));
+    }
+
+    [HttpGet("{id:guid}/photo")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> GetPhoto(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var (owner, _) = JwtClaims.GetRequiredSession(User);
+
+        var content = await photos.ReadAsync(
+            owner, id, cancellationToken);
+
+        return File(content, "image/webp");
+    }
+
+    [HttpDelete("{id:guid}/photo")]
+    public async Task<IActionResult> DeletePhoto(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var (owner, _) = JwtClaims.GetRequiredSession(User);
+
+        var pet = await photos.DeleteAsync(
+            owner, id, cancellationToken);
+
+        return Ok(ApiResponse<PetResponse>.Ok(pet));
+    }
+
 }

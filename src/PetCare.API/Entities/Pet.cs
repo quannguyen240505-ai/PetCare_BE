@@ -14,6 +14,7 @@ public sealed class Pet
     public int? EstimatedAgeMonths { get; set; }
     public decimal? WeightKg { get; set; }
     public string? PhotoUrl { get; set; }
+    public Guid? PhotoStorageId { get; set; }
     public string? Color { get; set; }
     public string? IdentifyingMarks { get; set; }
     public string? MicrochipNumber { get; set; }

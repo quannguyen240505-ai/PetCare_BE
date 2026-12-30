@@ -502,3 +502,6 @@ htmlcov/
 
 # SQL Server backups
 *.bak
+
+# Private pet photo storage
+App_Data/

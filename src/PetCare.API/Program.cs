@@ -16,6 +16,9 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddIdentityFoundation(builder.Configuration);
 builder.Services.AddScoped<PetCare.API.Repositories.Interfaces.IPetRepository, PetCare.API.Repositories.Implementations.PetRepository>();
 builder.Services.AddScoped<PetCare.API.Services.Implementations.PetService>();
+builder.Services.AddScoped<PetCare.API.Services.Implementations.PetPhotoService>();
+builder.Services.AddSingleton<PetCare.API.Services.Implementations.PetPhotoProcessor>();
+builder.Services.AddSingleton<PetCare.API.Services.Interfaces.IPetPhotoStorage, PetCare.API.Services.Implementations.LocalPetPhotoStorage>();
 
 var app = builder.Build();
 

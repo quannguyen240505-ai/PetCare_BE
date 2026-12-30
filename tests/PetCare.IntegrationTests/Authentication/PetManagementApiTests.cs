@@ -154,4 +154,158 @@ public sealed class PetManagementApiTests
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", factory.IssueToken(user));
         return client;
     }
+
+    [Fact]
+    public async Task PhotoLifecycle_IsOwnerOnly()
+    {
+        var owner = IdentityTestData.CreateUser(
+            UserRole.Customer, "photo-owner");
+
+        var other = IdentityTestData.CreateUser(
+            UserRole.Customer, "photo-other");
+
+        using var factory = new IdentityTestApiFactory(owner, other);
+        using var client = AsUser(factory, owner);
+        using var stranger = AsUser(factory, other);
+        using var anonymous = factory.CreateClient();
+
+        var created = await client.PostAsJsonAsync(
+            "/api/pets", Input(), Ct);
+
+        created.EnsureSuccessStatusCode();
+
+        var id = (await ApiResponseAssertions.ReadAsync(created))
+            .GetProperty("data")
+            .GetProperty("id")
+            .GetGuid();
+
+        var url = $"/api/pets/{id}/photo";
+
+        try
+        {
+            using var upload = PhotoForm();
+
+            var uploaded = await client.PostAsync(
+                url, upload, Ct);
+
+            Assert.Equal(200, (int)uploaded.StatusCode);
+
+            var data = (await ApiResponseAssertions.ReadAsync(uploaded))
+                .GetProperty("data");
+
+            Assert.True(
+                data.GetProperty("hasUploadedPhoto").GetBoolean());
+
+            var photo = await client.GetAsync(url, Ct);
+
+            Assert.Equal(200, (int)photo.StatusCode);
+            Assert.Equal(
+                "image/webp",
+                photo.Content.Headers.ContentType?.MediaType);
+
+            var bytes = await photo.Content.ReadAsByteArrayAsync(Ct);
+
+            Assert.NotEmpty(bytes);
+            Assert.True(photo.Headers.CacheControl?.NoStore == true);
+
+            Assert.Equal(401,
+                (int)(await anonymous.GetAsync(url, Ct)).StatusCode);
+
+            Assert.Equal(404,
+                (int)(await stranger.GetAsync(url, Ct)).StatusCode);
+
+            using var forbiddenUpload = PhotoForm();
+
+            Assert.Equal(404,
+                (int)(await stranger.PostAsync(
+                    url, forbiddenUpload, Ct)).StatusCode);
+
+            Assert.Equal(404,
+                (int)(await stranger.DeleteAsync(
+                    url, Ct)).StatusCode);
+
+            var updated = await client.PutAsJsonAsync(
+                $"/api/pets/{id}", Input(), Ct);
+
+            updated.EnsureSuccessStatusCode();
+
+            var afterUpdate = await client.GetByteArrayAsync(
+                url, Ct);
+
+            Assert.Equal(bytes, afterUpdate);
+
+            using var replacement = PhotoForm(true);
+
+            var replaced = await client.PostAsync(
+                url, replacement, Ct);
+
+            replaced.EnsureSuccessStatusCode();
+
+            var newBytes = await client.GetByteArrayAsync(
+                url, Ct);
+
+            Assert.False(bytes.SequenceEqual(newBytes));
+
+            using var invalid = new MultipartFormDataContent();
+
+            invalid.Add(
+                new ByteArrayContent(new byte[] { 1, 2, 3 }),
+                "file", "fake.jpg");
+
+            var rejected = await client.PostAsync(
+                url, invalid, Ct);
+
+            Assert.Equal(400, (int)rejected.StatusCode);
+
+            Assert.Equal(
+                newBytes,
+                await client.GetByteArrayAsync(url, Ct));
+
+            var deleted = await client.DeleteAsync(url, Ct);
+
+            Assert.Equal(200, (int)deleted.StatusCode);
+
+            var deletedData =
+                (await ApiResponseAssertions.ReadAsync(deleted))
+                .GetProperty("data");
+
+            Assert.False(
+                deletedData.GetProperty("hasUploadedPhoto").GetBoolean());
+
+            Assert.Equal(404,
+                (int)(await client.GetAsync(url, Ct)).StatusCode);
+        }
+        finally
+        {
+            await client.DeleteAsync(url, Ct);
+        }
+    }
+
+    private static MultipartFormDataContent PhotoForm(
+        bool replacement = false)
+    {
+        using var bitmap = new SkiaSharp.SKBitmap(64, 48);
+
+        bitmap.Erase(replacement
+            ? SkiaSharp.SKColors.Blue
+            : SkiaSharp.SKColors.Orange);
+
+        using var image = SkiaSharp.SKImage.FromBitmap(bitmap);
+
+        using var encoded = image.Encode(
+            SkiaSharp.SKEncodedImageFormat.Png, 90);
+
+        var file = new ByteArrayContent(encoded.ToArray());
+
+        file.Headers.ContentType =
+            new System.Net.Http.Headers.MediaTypeHeaderValue(
+                "image/png");
+
+        var form = new MultipartFormDataContent();
+
+        form.Add(file, "file", "pet.png");
+
+        return form;
+    }
+
 }
