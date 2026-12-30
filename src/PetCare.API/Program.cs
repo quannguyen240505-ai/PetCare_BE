@@ -1,6 +1,10 @@
 using PetCare.API.Data.Seeders;
 using PetCare.API.Extensions;
 using PetCare.API.Middlewares;
+using Microsoft.AspNetCore.RateLimiting;
+using PetCare.API.Repositories.Implementations;
+using PetCare.API.Repositories.Interfaces;
+using PetCare.API.Services.Implementations;
 
 const string seedCommand = "--seed-development";
 var seedDevelopment = args.Contains(seedCommand, StringComparer.Ordinal);
@@ -19,6 +23,14 @@ builder.Services.AddScoped<PetCare.API.Services.Implementations.PetService>();
 builder.Services.AddScoped<PetCare.API.Services.Implementations.PetPhotoService>();
 builder.Services.AddSingleton<PetCare.API.Services.Implementations.PetPhotoProcessor>();
 builder.Services.AddSingleton<PetCare.API.Services.Interfaces.IPetPhotoStorage, PetCare.API.Services.Implementations.LocalPetPhotoStorage>();
+builder.Services.AddScoped<IPetRecordRepository, PetRecordRepository>();
+builder.Services.AddScoped<PetRecordService>();
+builder.Services.AddSingleton<PetDocumentProcessor>();
+builder.Services.AddRateLimiter(options => options.AddConcurrencyLimiter("PetDocumentTransfer", limiter =>
+{
+    limiter.PermitLimit = 2;
+    limiter.QueueLimit = 0;
+}));
 
 var app = builder.Build();
 

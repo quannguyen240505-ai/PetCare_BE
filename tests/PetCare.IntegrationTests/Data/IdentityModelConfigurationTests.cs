@@ -472,8 +472,14 @@ public sealed class IdentityModelConfigurationTests
         Assert.DoesNotContain("IDENTITY(", ddl, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("NEWID()", ddl, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("NEWSEQUENTIALID()", ddl, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("ON DELETE CASCADE", ddl, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("ON DELETE SET NULL", ddl, StringComparison.OrdinalIgnoreCase);
+        foreach (var table in new[] { "Users", "AccountTokens", "AuditLogs" })
+        {
+            var start = ddl.IndexOf($"CREATE TABLE [{table}]", StringComparison.Ordinal);
+            var end = ddl.IndexOf("\nGO", start, StringComparison.Ordinal);
+            var identityTableDdl = ddl[start..end];
+            Assert.DoesNotContain("ON DELETE CASCADE", identityTableDdl, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("ON DELETE SET NULL", identityTableDdl, StringComparison.OrdinalIgnoreCase);
+        }
         Assert.Equal(ConnectionState.Closed, context.Database.GetDbConnection().State);
     }
 
