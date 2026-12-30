@@ -14,6 +14,8 @@ builder.Services.AddOpenApi();
 // Đăng ký Infrastructure và Database.
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddIdentityFoundation(builder.Configuration);
+builder.Services.AddScoped<PetCare.API.Repositories.Interfaces.IPetRepository, PetCare.API.Repositories.Implementations.PetRepository>();
+builder.Services.AddScoped<PetCare.API.Services.Implementations.PetService>();
 
 var app = builder.Build();
 

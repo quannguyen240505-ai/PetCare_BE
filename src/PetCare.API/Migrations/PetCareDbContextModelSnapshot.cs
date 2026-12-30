@@ -140,6 +140,142 @@ namespace PetCare.API.Migrations
                     b.ToTable("AuditLogs", (string)null);
                 });
 
+            modelBuilder.Entity("PetCare.API.Entities.Pet", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Allergies")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("BehaviorNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Breed")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CareInstructions")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CustomSpecies")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DietaryRequirements")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("DocumentUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("EstimatedAgeMonths")
+                        .HasColumnType("int");
+
+                    b.Property<string>("HealthNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("IdentifyingMarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool?>("IsNeutered")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Medications")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("MicrochipNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ParasitePrevention")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("PhotoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Sex")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<string>("Species")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VaccinationNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("VeterinaryContact")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal?>("WeightKg")
+                        .HasColumnType("decimal(7,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId", "DeletedAt", "Name");
+
+                    b.ToTable("Pets", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Pets_AgeSource", "[DateOfBirth] IS NULL OR [EstimatedAgeMonths] IS NULL");
+
+                            t.HasCheckConstraint("CK_Pets_CustomSpecies", "([Species] = 'Other' AND [CustomSpecies] IS NOT NULL AND LEN(LTRIM([CustomSpecies])) > 0) OR ([Species] <> 'Other' AND [CustomSpecies] IS NULL)");
+
+                            t.HasCheckConstraint("CK_Pets_EstimatedAgeMonths", "[EstimatedAgeMonths] IS NULL OR ([EstimatedAgeMonths] >= 0 AND [EstimatedAgeMonths] <= 360)");
+
+                            t.HasCheckConstraint("CK_Pets_Sex", "[Sex] IS NULL OR [Sex] IN ('Male', 'Female', 'Unknown')");
+
+                            t.HasCheckConstraint("CK_Pets_Species", "[Species] COLLATE Latin1_General_100_BIN2 IN ('Dog', 'Cat', 'Rabbit', 'Hamster', 'Bird', 'Turtle', 'Fish', 'GuineaPig', 'Ferret', 'Other') AND DATALENGTH([Species]) = DATALENGTH(RTRIM([Species]))");
+
+                            t.HasCheckConstraint("CK_Pets_WeightKg", "[WeightKg] IS NULL OR ([WeightKg] > 0 AND [WeightKg] <= 250)");
+                        });
+                });
+
             modelBuilder.Entity("PetCare.API.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -279,6 +415,17 @@ namespace PetCare.API.Migrations
                         .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("ActorUser");
+                });
+
+            modelBuilder.Entity("PetCare.API.Entities.Pet", b =>
+                {
+                    b.HasOne("PetCare.API.Entities.User", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Owner");
                 });
 
             modelBuilder.Entity("PetCare.API.Entities.User", b =>

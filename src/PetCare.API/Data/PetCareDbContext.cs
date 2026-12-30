@@ -14,6 +14,8 @@ public sealed class PetCareDbContext : DbContext
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
+    public DbSet<Pet> Pets => Set<Pet>();
+
     public PetCareDbContext(
         DbContextOptions<PetCareDbContext> options)
         : base(options)
