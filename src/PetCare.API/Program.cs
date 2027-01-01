@@ -14,6 +14,7 @@ builder.Services.AddOpenApi();
 // Đăng ký Infrastructure và Database.
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddIdentityFoundation(builder.Configuration);
+builder.Services.AddStaffManagement();
 
 var app = builder.Build();
 
