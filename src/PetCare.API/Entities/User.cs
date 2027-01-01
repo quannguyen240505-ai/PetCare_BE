@@ -49,4 +49,8 @@ public sealed class User
     public ICollection<AccountToken> AccountTokens { get; set; } = new List<AccountToken>();
 
     public ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();
+
+    public ICollection<StaffSkill> StaffSkills { get; set; } = new List<StaffSkill>();
+
+    public ICollection<StaffSchedule> StaffSchedules { get; set; } = new List<StaffSchedule>();
 }
